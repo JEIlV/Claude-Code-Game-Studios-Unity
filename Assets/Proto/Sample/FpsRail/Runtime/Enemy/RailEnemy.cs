@@ -41,8 +41,8 @@ namespace Proto.FpsRail
             if (playerSlot == null || playerHealth == null) return;
             if (playerHealth.IsDead) return;
 
-            // Hidden 또는 슬롯 전환 중인 플레이어는 발견 카운트 리셋
-            if (playerSlot.IsHidden || playerSlot.IsSwitching)
+            // Hidden, 슬롯 전환 중, 또는 방 사이를 이동 중인 플레이어는 발견 카운트 리셋
+            if (playerSlot.IsHidden || playerSlot.IsSwitching || !playerSlot.FollowEnabled)
             {
                 _firstSeenAt = -1f;
                 return;
