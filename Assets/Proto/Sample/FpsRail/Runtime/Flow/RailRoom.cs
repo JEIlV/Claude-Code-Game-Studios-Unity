@@ -7,9 +7,10 @@ namespace Proto.FpsRail
     public class RailRoom : MonoBehaviour
     {
         [SerializeField] private string roomId = "Room_01";
+        [SerializeField] private CoverSlot entrySlot;
         [SerializeField] private List<RailEnemy> enemies = new();
         [SerializeField] private List<CoverSlot> slots = new();
-        [SerializeField] private bool autoFillFromScene = true;
+        [SerializeField] private bool autoFillFromChildren = true;
         [SerializeField] private bool autoLinkSlotsAsNeighbors = true;
 
         public UnityEvent OnRoomClear;
@@ -17,24 +18,25 @@ namespace Proto.FpsRail
         private bool _cleared;
         public bool IsCleared => _cleared;
         public string RoomId => roomId;
+        public CoverSlot EntrySlot => entrySlot;
 
         private void Awake()
         {
-            if (autoFillFromScene)
+            if (autoFillFromChildren)
             {
                 if (NeedsAutoFill(enemies))
                 {
                     enemies.Clear();
-                    enemies.AddRange(FindObjectsByType<RailEnemy>(FindObjectsSortMode.None));
-                    Debug.Log($"[RailRoom] {roomId} auto-filled enemies: {enemies.Count}");
+                    enemies.AddRange(GetComponentsInChildren<RailEnemy>(true));
                 }
                 if (NeedsAutoFill(slots))
                 {
                     slots.Clear();
-                    slots.AddRange(FindObjectsByType<CoverSlot>(FindObjectsSortMode.None));
-                    Debug.Log($"[RailRoom] {roomId} auto-filled slots: {slots.Count}");
+                    slots.AddRange(GetComponentsInChildren<CoverSlot>(true));
                 }
             }
+
+            if (entrySlot == null && slots.Count > 0) entrySlot = slots[0];
 
             if (autoLinkSlotsAsNeighbors)
             {
@@ -53,6 +55,8 @@ namespace Proto.FpsRail
             {
                 if (e != null) e.OnDeath.AddListener(CheckClear);
             }
+
+            Debug.Log($"[RailRoom] {roomId} init — enemies:{enemies.Count}, slots:{slots.Count}, entry:{(entrySlot != null ? entrySlot.name : "null")}");
         }
 
         private static bool NeedsAutoFill<T>(List<T> list) where T : Object

@@ -12,6 +12,7 @@ namespace Proto.FpsRail
 
         private float _dip;
         private bool _hidden;
+        private bool _followSlot = true;
 
         private bool _switching;
         private float _switchT;
@@ -20,9 +21,23 @@ namespace Proto.FpsRail
 
         public bool IsHidden => _hidden;
         public bool IsSwitching => _switching;
+        public bool FollowEnabled => _followSlot;
         public CoverSlot CurrentSlot => currentSlot;
 
         public void SetHidden(bool hidden) => _hidden = hidden;
+        public void PauseFollow() => _followSlot = false;
+        public void ResumeFollow() => _followSlot = true;
+
+        // 트윈 없이 즉시 currentSlot을 갈아끼움 — Rail 도착 후 사용.
+        public void SetCurrentSlotImmediate(CoverSlot slot)
+        {
+            if (slot == null) return;
+            currentSlot = slot;
+            _switching = false;
+            _switchT = 0f;
+            _toSlot = null;
+            _fromSlot = null;
+        }
 
         public void SwitchTo(CoverSlot slot)
         {
@@ -79,6 +94,8 @@ namespace Proto.FpsRail
 
         private void LateUpdate()
         {
+            if (!_followSlot) return;
+
             float dipTarget = _hidden ? hiddenDip : 0f;
             _dip = Mathf.Lerp(_dip, dipTarget, Time.deltaTime * dipLerpSpeed);
 

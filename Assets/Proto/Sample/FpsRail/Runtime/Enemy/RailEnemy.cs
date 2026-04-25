@@ -62,6 +62,7 @@ namespace Proto.FpsRail
         {
             if (!_alive || amount <= 0) return;
             currentHp = Mathf.Max(0, currentHp - amount);
+            Debug.Log("적을 맞췄습니다");
             OnHpChanged?.Invoke(currentHp, maxHp);
             if (currentHp == 0)
             {

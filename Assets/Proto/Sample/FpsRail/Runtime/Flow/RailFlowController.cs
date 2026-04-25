@@ -1,0 +1,108 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Events;
+
+namespace Proto.FpsRail
+{
+    public class RailFlowController : MonoBehaviour
+    {
+        [SerializeField] private List<RailRoom> rooms = new();
+        [SerializeField] private CoverSlotController slotController;
+        [SerializeField] private RailCameraMover railMover;
+        [SerializeField] private float postClearDelay = 0.5f;
+        [SerializeField] private bool autoFillRooms = true;
+
+        public UnityEvent OnAllRoomsCleared;
+        public UnityEvent<RailRoom> OnRoomEntered;
+
+        private int _currentIndex;
+        private bool _moving;
+
+        public RailRoom CurrentRoom =>
+            (_currentIndex >= 0 && _currentIndex < rooms.Count) ? rooms[_currentIndex] : null;
+
+        private void Awake()
+        {
+            if (slotController == null) slotController = FindFirstObjectByType<CoverSlotController>();
+            if (railMover == null) railMover = FindFirstObjectByType<RailCameraMover>();
+
+            if (autoFillRooms && (rooms == null || rooms.Count == 0 || rooms.Contains(null)))
+            {
+                rooms = new List<RailRoom>(FindObjectsByType<RailRoom>(FindObjectsSortMode.InstanceID));
+            }
+        }
+
+        private void Start()
+        {
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                if (rooms[i] == null) continue;
+                int idx = i;
+                rooms[i].OnRoomClear.AddListener(() => OnRoomCleared(idx));
+            }
+
+            Debug.Log($"[RailFlow] 초기화 완료 — 룸 {rooms.Count}개");
+        }
+
+        private void OnRoomCleared(int index)
+        {
+            if (_moving) return;
+            if (index != _currentIndex) return;
+
+            if (_currentIndex >= rooms.Count - 1)
+            {
+                Debug.Log("[RailFlow] 모든 룸 클리어 — 스테이지 종료");
+                OnAllRoomsCleared?.Invoke();
+                return;
+            }
+
+            StartCoroutine(MoveToNextRoom());
+        }
+
+        private IEnumerator MoveToNextRoom()
+        {
+            _moving = true;
+            yield return new WaitForSeconds(postClearDelay);
+
+            int nextIndex = _currentIndex + 1;
+            RailRoom nextRoom = rooms[nextIndex];
+            if (nextRoom == null || nextRoom.EntrySlot == null)
+            {
+                Debug.LogWarning("[RailFlow] 다음 룸 / entrySlot 비어있음 — 진행 중단");
+                _moving = false;
+                yield break;
+            }
+
+            if (slotController != null) slotController.PauseFollow();
+
+            if (railMover != null)
+            {
+                railMover.OnArrive.AddListener(OnArrive);
+                railMover.MoveTo(nextRoom.EntrySlot.CameraPosition, nextRoom.EntrySlot.CameraRotation);
+            }
+            else
+            {
+                // RailMover 없을 때는 즉시 텔레포트
+                OnArrive();
+            }
+        }
+
+        private void OnArrive()
+        {
+            if (railMover != null) railMover.OnArrive.RemoveListener(OnArrive);
+
+            _currentIndex++;
+            RailRoom room = rooms[_currentIndex];
+            if (slotController != null)
+            {
+                slotController.SetCurrentSlotImmediate(room.EntrySlot);
+                slotController.ResumeFollow();
+            }
+
+            _moving = false;
+            Debug.Log($"[RailFlow] 진입 → {room.RoomId}");
+            OnRoomEntered?.Invoke(room);
+        }
+    }
+}
