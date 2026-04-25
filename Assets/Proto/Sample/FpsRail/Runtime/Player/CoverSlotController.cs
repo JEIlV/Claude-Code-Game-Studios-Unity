@@ -8,27 +8,69 @@ namespace Proto.FpsRail
         [SerializeField] private CoverSlot currentSlot;
         [SerializeField] private float hiddenDip = 0.6f;
         [SerializeField] private float dipLerpSpeed = 8f;
+        [SerializeField] private float switchDuration = 0.3f;
 
         private float _dip;
         private bool _hidden;
 
+        private bool _switching;
+        private float _switchT;
+        private CoverSlot _fromSlot;
+        private CoverSlot _toSlot;
+
         public bool IsHidden => _hidden;
+        public bool IsSwitching => _switching;
         public CoverSlot CurrentSlot => currentSlot;
 
         public void SetHidden(bool hidden) => _hidden = hidden;
 
         public void SwitchTo(CoverSlot slot)
         {
-            if (slot != null) currentSlot = slot;
+            if (slot == null || slot == currentSlot || _switching) return;
+            _fromSlot = currentSlot;
+            _toSlot = slot;
+            _switchT = 0f;
+            _switching = true;
+        }
+
+        // direction: -1 = Q (이전 이웃), +1 = E (다음 이웃)
+        public void SwitchToNeighbor(int direction)
+        {
+            if (currentSlot == null || _switching) return;
+            var neighbors = currentSlot.Neighbors;
+            if (neighbors == null || neighbors.Count == 0) return;
+
+            CoverSlot pick = direction < 0 ? neighbors[0] : neighbors[neighbors.Count - 1];
+            SwitchTo(pick);
         }
 
         private void LateUpdate()
         {
+            float dipTarget = _hidden ? hiddenDip : 0f;
+            _dip = Mathf.Lerp(_dip, dipTarget, Time.deltaTime * dipLerpSpeed);
+
+            if (_switching && _toSlot != null)
+            {
+                _switchT += Time.deltaTime / Mathf.Max(0.0001f, switchDuration);
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_switchT));
+
+                Vector3 fromPos = _fromSlot != null ? _fromSlot.CameraPosition : transform.position;
+                Quaternion fromRot = _fromSlot != null ? _fromSlot.CameraRotation : transform.rotation;
+
+                transform.position = Vector3.Lerp(fromPos, _toSlot.CameraPosition, t) + Vector3.down * _dip;
+                transform.rotation = Quaternion.Slerp(fromRot, _toSlot.CameraRotation, t);
+
+                if (_switchT >= 1f)
+                {
+                    currentSlot = _toSlot;
+                    _switching = false;
+                    _toSlot = null;
+                    _fromSlot = null;
+                }
+                return;
+            }
+
             if (currentSlot == null) return;
-
-            float target = _hidden ? hiddenDip : 0f;
-            _dip = Mathf.Lerp(_dip, target, Time.deltaTime * dipLerpSpeed);
-
             transform.position = currentSlot.CameraPosition + Vector3.down * _dip;
             transform.rotation = currentSlot.CameraRotation;
         }
