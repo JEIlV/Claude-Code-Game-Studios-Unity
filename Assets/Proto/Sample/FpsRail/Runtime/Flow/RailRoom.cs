@@ -38,6 +38,16 @@ namespace Proto.FpsRail
 
             if (entrySlot == null && slots.Count > 0) entrySlot = slots[0];
 
+            if (entrySlot == null)
+            {
+                Debug.LogWarning($"[RailRoom] {roomId}에 CoverSlot이 없습니다! 자동 생성합니다.");
+                GameObject slotGo = new GameObject($"{roomId}_AutoSlot");
+                slotGo.transform.SetParent(this.transform);
+                slotGo.transform.localPosition = new Vector3(0, 1.6f, -3f); // 기본 오프셋
+                slotGo.transform.localRotation = Quaternion.identity;
+                entrySlot = slotGo.AddComponent<CoverSlot>();
+                slots.Add(entrySlot);
+            }
             if (autoLinkSlotsAsNeighbors)
             {
                 foreach (var slot in slots)

@@ -26,7 +26,12 @@ namespace Proto.FpsRail
         {
             if (slotController == null) slotController = FindFirstObjectByType<CoverSlotController>();
             if (railMover == null) railMover = FindFirstObjectByType<RailCameraMover>();
-
+            
+            if (railMover == null && UnityEngine.Camera.main != null)
+            {
+                Debug.LogWarning("[RailFlow] RailCameraMover가 씬에 없어 메인 카메라에 자동 추가합니다.");
+                railMover = UnityEngine.Camera.main.gameObject.AddComponent<RailCameraMover>();
+            }
             if (autoFillRooms && (rooms == null || rooms.Count == 0 || rooms.Contains(null)))
             {
                 rooms = new List<RailRoom>(FindObjectsByType<RailRoom>(FindObjectsSortMode.InstanceID));
