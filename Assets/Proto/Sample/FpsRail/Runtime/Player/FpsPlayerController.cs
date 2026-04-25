@@ -35,8 +35,8 @@ namespace Proto.FpsRail
             bool spaceHeld = kb.spaceKey.isPressed;
             slotController.SetHidden(spaceHeld);
 
-            // Hidden(엄폐), 슬롯 전환 중(Q/E), 또는 방 간 카메라 이동 중에는 전투 잠금
-            bool combatLocked = spaceHeld || slotController.IsSwitching || !slotController.FollowEnabled;
+            // 방 간 이동 중, 혹은 가만히 엄폐 중(이동 중이 아님)일 때만 전투 잠금
+            bool combatLocked = !slotController.FollowEnabled || (spaceHeld && !slotController.IsSwitching);
 
             // 사격 — 좌클릭 (전투 잠금 시 무시)
             if (!combatLocked && weapon != null && mouse != null && mouse.leftButton.wasPressedThisFrame)
