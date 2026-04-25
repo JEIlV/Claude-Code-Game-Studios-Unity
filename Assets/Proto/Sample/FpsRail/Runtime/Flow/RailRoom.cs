@@ -40,15 +40,25 @@ namespace Proto.FpsRail
 
             if (entrySlot == null)
             {
-                Debug.LogWarning($"[RailRoom] {roomId}에 CoverSlot이 없습니다! 자동 생성합니다.");
-                GameObject slotGo = new GameObject($"{roomId}_AutoSlot");
-                slotGo.transform.SetParent(this.transform);
-                slotGo.transform.localPosition = new Vector3(0, 1.6f, -3f); // 기본 오프셋
-                slotGo.transform.localRotation = Quaternion.identity;
-                entrySlot = slotGo.AddComponent<CoverSlot>();
-                slots.Add(entrySlot);
-            }
-            if (autoLinkSlotsAsNeighbors)
+                Debug.LogWarning($"[RailRoom] {roomId}에 CoverSlot이 없습니다! A, C, B 3개의 슬롯을 임시로 자동 생성합니다.");
+                
+                // C (중앙)
+                GameObject cGo = new GameObject("CoverSlot_C"); cGo.transform.SetParent(this.transform);
+                cGo.transform.localPosition = new Vector3(0, 1.6f, -3f); cGo.transform.localRotation = Quaternion.identity;
+                CoverSlot slotC = cGo.AddComponent<CoverSlot>(); slots.Add(slotC);
+                
+                // A (좌측)
+                GameObject aGo = new GameObject("CoverSlot_A"); aGo.transform.SetParent(this.transform);
+                aGo.transform.localPosition = new Vector3(-3f, 1.6f, -3f); aGo.transform.localRotation = Quaternion.identity;
+                CoverSlot slotA = aGo.AddComponent<CoverSlot>(); slots.Add(slotA);
+                
+                // B (우측)
+                GameObject bGo = new GameObject("CoverSlot_B"); bGo.transform.SetParent(this.transform);
+                bGo.transform.localPosition = new Vector3(3f, 1.6f, -3f); bGo.transform.localRotation = Quaternion.identity;
+                CoverSlot slotB = bGo.AddComponent<CoverSlot>(); slots.Add(slotB);
+                
+                entrySlot = slotC; // 기본 진입점은 중앙의 C
+            }            if (autoLinkSlotsAsNeighbors)
             {
                 foreach (var slot in slots)
                 {
