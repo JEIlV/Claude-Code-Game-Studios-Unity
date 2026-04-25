@@ -7,21 +7,26 @@ namespace Proto.FpsRail
     {
         [SerializeField] private CoverSlotController slotController;
         [SerializeField] private FpsWeaponHitscan weapon;
+        [SerializeField] private FpsHealth playerHealth;
 
         private void Reset()
         {
             slotController = GetComponent<CoverSlotController>();
             weapon = GetComponent<FpsWeaponHitscan>();
+            playerHealth = GetComponent<FpsHealth>();
         }
 
         private void Awake()
         {
             if (slotController == null) slotController = GetComponent<CoverSlotController>();
             if (weapon == null) weapon = GetComponent<FpsWeaponHitscan>();
+            if (playerHealth == null) playerHealth = FindFirstObjectByType<FpsHealth>();
         }
 
         private void Update()
         {
+            if (playerHealth != null && playerHealth.IsDead) return;
+
             if (slotController == null) return;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
