@@ -56,6 +56,7 @@ namespace Proto.FpsRail
 
             _nextFireTime = now + fireInterval;
             playerHealth.TakeDamage(damage);
+            Debug.Log($"[{gameObject.name}]에게 공격당했습니다!");
         }
 
         public void TakeDamage(int amount)
