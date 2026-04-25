@@ -6,6 +6,7 @@ namespace Proto.FpsRail
     {
         [Header("Refs")]
         [SerializeField] private FpsWeaponHitscan weapon;
+        [SerializeField] private RailFlowController flowController;
         [SerializeField] private RailRoom room;
 
         [Header("Layout")]
@@ -22,7 +23,8 @@ namespace Proto.FpsRail
         private void Awake()
         {
             if (weapon == null) weapon = FindFirstObjectByType<FpsWeaponHitscan>();
-            if (room == null) room = FindFirstObjectByType<RailRoom>();
+            if (flowController == null) flowController = FindFirstObjectByType<RailFlowController>();
+            if (room == null && flowController == null) room = FindFirstObjectByType<RailRoom>();
         }
 
         private void EnsureStyles()
@@ -52,6 +54,12 @@ namespace Proto.FpsRail
         private void OnGUI()
         {
             EnsureStyles();
+
+            // 현재 진행 중인 룸 갱신
+            if (flowController != null && flowController.CurrentRoom != null)
+            {
+                room = flowController.CurrentRoom;
+            }
 
             // 우측 상단 — 남은 적 수
             if (room != null)
