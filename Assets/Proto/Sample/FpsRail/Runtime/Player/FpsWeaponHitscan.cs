@@ -49,7 +49,7 @@ namespace Proto.FpsRail
 
         private void Update()
         {
-            if (_reloading && Time.time >= _reloadEndTime)
+            if (_reloading && Time.unscaledTime >= _reloadEndTime)
             {
                 _reloading = false;
                 currentAmmo = magazineSize;
@@ -61,7 +61,7 @@ namespace Proto.FpsRail
         public void TryFire()
         {
             if (_reloading) return;
-            if (Time.time < _nextFireTime) return;
+            if (Time.unscaledTime < _nextFireTime) return;
 
             if (currentAmmo == 0)
             {
@@ -70,7 +70,7 @@ namespace Proto.FpsRail
             }
 
             currentAmmo--;
-            _nextFireTime = Time.time + fireCooldown;
+            _nextFireTime = Time.unscaledTime + fireCooldown;
             OnAmmoChanged?.Invoke(currentAmmo, magazineSize);
             OnFire?.Invoke();
 
@@ -89,7 +89,7 @@ namespace Proto.FpsRail
         private void StartReload()
         {
             _reloading = true;
-            _reloadEndTime = Time.time + reloadDuration;
+            _reloadEndTime = Time.unscaledTime + reloadDuration;
             OnReloadStart?.Invoke();
         }
 

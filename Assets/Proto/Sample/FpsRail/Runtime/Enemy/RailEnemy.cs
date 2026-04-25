@@ -33,6 +33,12 @@ namespace Proto.FpsRail
             currentHp = maxHp;
             if (playerSlot == null) playerSlot = FindFirstObjectByType<CoverSlotController>();
             if (playerHealth == null) playerHealth = FindFirstObjectByType<FpsHealth>();
+
+            // 피격 피드백(빨간색 깜빡임)을 모듈식으로 자동 부착합니다. (나중에 쉽게 삭제/주석처리 가능)
+            if (GetComponent<RailEnemyHitFlash>() == null)
+            {
+                gameObject.AddComponent<RailEnemyHitFlash>();
+            }
         }
 
         private void Update()

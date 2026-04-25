@@ -8,6 +8,7 @@ namespace Proto.FpsRail
     {
         [SerializeField] private string roomId = "Room_01";
         [SerializeField] private CoverSlot entrySlot;
+        [SerializeField] private List<RailRoom> nextRooms = new();
         [SerializeField] private List<RailEnemy> enemies = new();
         [SerializeField] private List<CoverSlot> slots = new();
         [SerializeField] private bool autoFillFromChildren = true;
@@ -19,6 +20,7 @@ namespace Proto.FpsRail
         public bool IsCleared => _cleared;
         public string RoomId => roomId;
         public CoverSlot EntrySlot => entrySlot;
+        public IReadOnlyList<RailRoom> NextRooms => nextRooms;
 
         private void Awake()
         {
