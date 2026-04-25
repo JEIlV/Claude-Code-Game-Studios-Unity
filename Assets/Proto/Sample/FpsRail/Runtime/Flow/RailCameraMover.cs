@@ -46,7 +46,8 @@ namespace Proto.FpsRail
         {
             if (!_moving || targetCamera == null) return;
 
-            _t += Time.deltaTime / Mathf.Max(0.0001f, moveDuration);
+            // 룸 간 카메라 이동도 플레이어 시점 — 슬로우모션 영향 X.
+            _t += Time.unscaledDeltaTime / Mathf.Max(0.0001f, moveDuration);
             float k = curve.Evaluate(Mathf.Clamp01(_t));
 
             targetCamera.transform.position = Vector3.Lerp(_fromPos, _toPos, k);

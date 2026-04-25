@@ -97,12 +97,15 @@ namespace Proto.FpsRail
         {
             if (!_followSlot) return;
 
+            // 플레이어 행동(엄폐 dip, 슬롯 전환)은 슬로우모션 영향 X — unscaledDeltaTime 사용.
+            float dt = Time.unscaledDeltaTime;
+
             float dipTarget = _hidden ? hiddenDip : 0f;
-            _dip = Mathf.Lerp(_dip, dipTarget, Time.deltaTime * dipLerpSpeed);
+            _dip = Mathf.Lerp(_dip, dipTarget, dt * dipLerpSpeed);
 
             if (_switching && _toSlot != null)
             {
-                _switchT += Time.deltaTime / Mathf.Max(0.0001f, switchDuration);
+                _switchT += dt / Mathf.Max(0.0001f, switchDuration);
                 float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_switchT));
 
                 Vector3 fromPos = _fromSlot != null ? _fromSlot.CameraPosition : transform.position;
