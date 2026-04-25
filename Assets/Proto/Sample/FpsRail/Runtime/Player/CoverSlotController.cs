@@ -70,19 +70,20 @@ namespace Proto.FpsRail
             Vector3 rightAxis = currentSlot.transform.right;
 
             CoverSlot best = null;
-            float bestScore = 0f;
+            float minDistance = float.MaxValue;
             foreach (var n in neighbors)
             {
                 if (n == null) continue;
                 float dot = Vector3.Dot(rightAxis, n.transform.position - origin);
                 float signedScore = direction * dot; // E(+1)·우측 → +, Q(-1)·좌측 → +
-                if (signedScore > bestScore)
+                
+                // 올바른 방향(signedScore > 0.1f)에 있는 이웃 중 가장 가까운 것 선택
+                if (signedScore > 0.1f && signedScore < minDistance)
                 {
-                    bestScore = signedScore;
+                    minDistance = signedScore;
                     best = n;
                 }
             }
-
             if (best == null)
             {
                 string side = direction < 0 ? "왼쪽" : "오른쪽";
