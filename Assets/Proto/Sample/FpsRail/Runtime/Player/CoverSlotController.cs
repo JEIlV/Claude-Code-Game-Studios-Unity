@@ -33,7 +33,8 @@ namespace Proto.FpsRail
             _switching = true;
         }
 
-        // direction: -1 = Q (이전 이웃), +1 = E (다음 이웃)
+        // direction: -1 = Q (현재 슬롯 기준 왼쪽 이웃), +1 = E (오른쪽 이웃)
+        // 현재 슬롯의 right 축에 이웃 위치를 투영해 부호로 좌/우를 판정한다.
         public void SwitchToNeighbor(int direction)
         {
             if (currentSlot == null)
@@ -50,13 +51,30 @@ namespace Proto.FpsRail
                 return;
             }
 
-            CoverSlot pick = direction < 0 ? neighbors[0] : neighbors[neighbors.Count - 1];
-            if (pick == null)
+            Vector3 origin = currentSlot.transform.position;
+            Vector3 rightAxis = currentSlot.transform.right;
+
+            CoverSlot best = null;
+            float bestScore = 0f;
+            foreach (var n in neighbors)
             {
-                Debug.LogWarning("[CoverSlot] 전환 실패 — 이웃 슬롯 참조 null");
+                if (n == null) continue;
+                float dot = Vector3.Dot(rightAxis, n.transform.position - origin);
+                float signedScore = direction * dot; // E(+1)·우측 → +, Q(-1)·좌측 → +
+                if (signedScore > bestScore)
+                {
+                    bestScore = signedScore;
+                    best = n;
+                }
+            }
+
+            if (best == null)
+            {
+                string side = direction < 0 ? "왼쪽" : "오른쪽";
+                Debug.LogWarning($"[CoverSlot] 전환 실패 — '{currentSlot.name}' 의 {side} 이웃 없음");
                 return;
             }
-            SwitchTo(pick);
+            SwitchTo(best);
         }
 
         private void LateUpdate()
