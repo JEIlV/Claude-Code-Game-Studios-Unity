@@ -11,6 +11,13 @@ namespace Proto.FpsRail
         public Vector3 CameraPosition => transform.position;
         public Quaternion CameraRotation => transform.rotation;
 
+        public void AddNeighborIfMissing(CoverSlot other)
+        {
+            if (other == null || other == this) return;
+            if (neighbors.Contains(other)) return;
+            neighbors.Add(other);
+        }
+
         private void OnDrawGizmos()
         {
             Gizmos.color = new Color(0.4f, 0.7f, 1f, 0.9f);

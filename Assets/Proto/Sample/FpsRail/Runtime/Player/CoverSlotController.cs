@@ -36,11 +36,26 @@ namespace Proto.FpsRail
         // direction: -1 = Q (이전 이웃), +1 = E (다음 이웃)
         public void SwitchToNeighbor(int direction)
         {
-            if (currentSlot == null || _switching) return;
+            if (currentSlot == null)
+            {
+                Debug.LogWarning("[CoverSlot] 전환 실패 — currentSlot 없음");
+                return;
+            }
+            if (_switching) return;
+
             var neighbors = currentSlot.Neighbors;
-            if (neighbors == null || neighbors.Count == 0) return;
+            if (neighbors == null || neighbors.Count == 0)
+            {
+                Debug.LogWarning($"[CoverSlot] 전환 실패 — '{currentSlot.name}' 에 이웃 슬롯 없음");
+                return;
+            }
 
             CoverSlot pick = direction < 0 ? neighbors[0] : neighbors[neighbors.Count - 1];
+            if (pick == null)
+            {
+                Debug.LogWarning("[CoverSlot] 전환 실패 — 이웃 슬롯 참조 null");
+                return;
+            }
             SwitchTo(pick);
         }
 
@@ -66,6 +81,7 @@ namespace Proto.FpsRail
                     _switching = false;
                     _toSlot = null;
                     _fromSlot = null;
+                    Debug.Log($"[CoverSlot] 이동 완료 → {currentSlot.name}");
                 }
                 return;
             }
