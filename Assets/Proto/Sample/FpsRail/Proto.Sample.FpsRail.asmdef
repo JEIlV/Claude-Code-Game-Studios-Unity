@@ -1,0 +1,19 @@
+{
+    "name": "Proto.Sample.FpsRail",
+    "rootNamespace": "Proto.FpsRail",
+    "references": [
+        "Proto",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "Unity.ugui"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
