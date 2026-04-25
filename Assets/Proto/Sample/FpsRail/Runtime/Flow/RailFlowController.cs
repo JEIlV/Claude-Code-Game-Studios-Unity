@@ -45,6 +45,9 @@ namespace Proto.FpsRail
                 if (rooms[i] == null) continue;
                 int idx = i;
                 rooms[i].OnRoomClear.AddListener(() => OnRoomCleared(idx));
+                
+                // 첫 번째 룸 외의 적들은 시작 시 비활성화
+                rooms[i].SetEnemiesActive(i == 0);
             }
 
             Debug.Log($"[RailFlow] 초기화 완료 — 룸 {rooms.Count}개");
@@ -104,6 +107,9 @@ namespace Proto.FpsRail
                 slotController.SetCurrentSlotImmediate(room.EntrySlot);
                 slotController.ResumeFollow();
             }
+
+            // 도착 후 적 활성화
+            room.SetEnemiesActive(true);
 
             _moving = false;
             Debug.Log($"[RailFlow] 진입 → {room.RoomId}");

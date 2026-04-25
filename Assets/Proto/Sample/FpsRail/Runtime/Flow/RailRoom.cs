@@ -113,5 +113,16 @@ namespace Proto.FpsRail
                 return count;
             }
         }
+
+        public void SetEnemiesActive(bool active)
+        {
+            foreach (var e in enemies)
+            {
+                if (e != null && e.IsAlive)
+                {
+                    e.gameObject.SetActive(active);
+                }
+            }
+        }
     }
 }
