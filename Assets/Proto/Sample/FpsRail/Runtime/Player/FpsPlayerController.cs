@@ -23,6 +23,13 @@ namespace Proto.FpsRail
             if (playerHealth == null) playerHealth = FindFirstObjectByType<FpsHealth>();
         }
 
+        // 입력 잠금 관리 카운터 (예외 상황 및 타 시스템 제어용)
+        private int _keyboardLockCount = 0;
+        
+        public void AddKeyboardLock() => _keyboardLockCount++;
+        public void RemoveKeyboardLock() => _keyboardLockCount = Mathf.Max(0, _keyboardLockCount - 1);
+        public bool IsKeyboardLocked => _keyboardLockCount > 0;
+
         private void Update()
         {
             if (playerHealth != null && playerHealth.IsDead) return;
@@ -30,31 +37,37 @@ namespace Proto.FpsRail
             if (slotController == null) return;
             var kb = Keyboard.current;
             var mouse = Mouse.current;
-            if (kb == null) return;
+            
+            bool spaceHeld = false;
 
-            bool spaceHeld = kb.spaceKey.isPressed;
+            // 키보드 입력은 잠기지 않았을 때만 처리 (마우스 입력은 허용)
+            if (kb != null && !IsKeyboardLocked)
+            {
+                spaceHeld = kb.spaceKey.isPressed;
+
+                // 자율 재장전 — R 
+                if (kb.rKey.wasPressedThisFrame && weapon != null)
+                {
+                    weapon.TryManualReload();
+                }
+
+                // 슬롯 전환 — Q/E 
+                if (!slotController.IsSwitching)
+                {
+                    if (kb.qKey.wasPressedThisFrame) slotController.SwitchToNeighbor(-1);
+                    else if (kb.eKey.wasPressedThisFrame) slotController.SwitchToNeighbor(+1);
+                }
+            }
+
             slotController.SetHidden(spaceHeld);
 
             // 방 간 이동 중, 혹은 가만히 엄폐 중(이동 중이 아님)일 때만 전투 잠금
             bool combatLocked = !slotController.FollowEnabled || (spaceHeld && !slotController.IsSwitching);
 
-            // 사격 — 좌클릭 (전투 잠금 시 무시)
+            // 사격 — 좌클릭 (마우스 입력은 Lock의 영향을 직접 받지 않음)
             if (!combatLocked && weapon != null && mouse != null && mouse.leftButton.wasPressedThisFrame)
             {
                 weapon.TryFire();
-            }
-
-            // 자율 재장전 — R (슬롯 전환 중에도 가능, 단 Hidden 중에는 자유)
-            if (kb.rKey.wasPressedThisFrame && weapon != null)
-            {
-                weapon.TryManualReload();
-            }
-
-            // 슬롯 전환 — Q/E (전환 중 입력 무시)
-            if (!slotController.IsSwitching)
-            {
-                if (kb.qKey.wasPressedThisFrame) slotController.SwitchToNeighbor(-1);
-                else if (kb.eKey.wasPressedThisFrame) slotController.SwitchToNeighbor(+1);
             }
         }
     }
