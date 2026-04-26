@@ -156,7 +156,9 @@ namespace Proto.FpsRail
             var projectile = projObj.GetComponent<RailEnemyProjectile>();
             if (projectile == null) projectile = projObj.AddComponent<RailEnemyProjectile>();
 
-            projectile.Init(dir, playerSlot.transform, playerHealth, damage, projectileSpeed);
+            // 발사한 적 자신의 콜라이더는 충돌 무시 — 총구가 자기 몸 안에서 시작해도 즉시 소멸하지 않도록.
+            var selfColliders = GetComponentsInChildren<Collider>();
+            projectile.Init(dir, playerSlot.transform, playerHealth, damage, projectileSpeed, selfColliders);
             Debug.Log($"[{gameObject.name}] 투사체 발사");
         }
 
