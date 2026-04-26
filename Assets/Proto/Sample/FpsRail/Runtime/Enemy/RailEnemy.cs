@@ -14,6 +14,12 @@ namespace Proto.FpsRail
         [SerializeField] private float perceptionDelay = 1.5f;
         [SerializeField] private float fireInterval = 1.5f;
 
+        [Header("Ammo")]
+        [Tooltip("탄창 한 회 분량의 최대 총알 수.")]
+        [SerializeField] private int magazineSize = 6;
+        [Tooltip("탄창을 다 비웠을 때 재장전에 걸리는 시간(초).")]
+        [SerializeField] private float reloadDuration = 2.5f;
+
         [Header("Projectile")]
         [Tooltip("발사할 투사체 프리팹 (RailEnemyProjectile 컴포넌트 포함). 비워두면 런타임에 기본 구체로 자동 생성.")]
         [SerializeField] private GameObject projectilePrefab;
@@ -30,15 +36,28 @@ namespace Proto.FpsRail
         private float _nextFireTime;
         private bool _alive = true;
 
+        // 마지막으로 플레이어를 가시 상태로 본 위치 (엄폐 중에는 이쪽으로 계속 사격).
+        private Vector3 _lastSeenPos;
+        private bool _hasLastSeen;
+
+        // 탄창 상태
+        private int _ammoLeft;
+        private bool _isReloading;
+        private float _reloadEndTime;
+
         public UnityEvent OnDeath;
         public UnityEvent<int, int> OnHpChanged;
         public bool IsAlive => _alive;
         public int CurrentHp => currentHp;
         public int MaxHp => maxHp;
+        public int AmmoLeft => _ammoLeft;
+        public int MagazineSize => magazineSize;
+        public bool IsReloading => _isReloading;
 
         private void Awake()
         {
             currentHp = maxHp;
+            _ammoLeft = Mathf.Max(0, magazineSize);
             if (playerSlot == null) playerSlot = FindFirstObjectByType<CoverSlotController>();
             if (playerHealth == null) playerHealth = FindFirstObjectByType<FpsHealth>();
 
@@ -55,20 +74,52 @@ namespace Proto.FpsRail
             if (playerSlot == null || playerHealth == null) return;
             if (playerHealth.IsDead) return;
 
-            // 방 사이를 이동 중이거나, 가만히 엄폐 중(슬롯 전환 중이 아님)인 플레이어는 발견 카운트 리셋
-            if (!playerSlot.FollowEnabled || (playerSlot.IsHidden && !playerSlot.IsSwitching))
+            float now = Time.time;
+
+            // 방 사이를 이동 중인 플레이어는 인식 불가 — 인식·캐시 모두 리셋.
+            if (!playerSlot.FollowEnabled)
             {
                 _firstSeenAt = -1f;
+                _hasLastSeen = false;
                 return;
             }
 
-            float now = Time.time;
-            if (_firstSeenAt < 0f) _firstSeenAt = now;
+            // 가시 상태 = 엄폐 안 한 상태이거나, 슬롯 전환 중(이동 중에는 노출됨).
+            bool playerVisible = !playerSlot.IsHidden || playerSlot.IsSwitching;
+            if (playerVisible)
+            {
+                _lastSeenPos = playerSlot.transform.position;
+                _hasLastSeen = true;
+                if (_firstSeenAt < 0f) _firstSeenAt = now;
+            }
+            // 엄폐 중이면 _firstSeenAt 와 _lastSeenPos 는 유지 — 마지막 위치로 계속 사격.
 
+            // 한 번도 보지 못했으면 발사 불가 (엄폐 시작 상태로 스폰된 경우).
+            if (!_hasLastSeen || _firstSeenAt < 0f) return;
             if (now - _firstSeenAt < perceptionDelay) return;
+
+            // 재장전 처리 — 진행 중이면 종료 시점까지 대기, 종료 시 탄창 보충.
+            if (_isReloading)
+            {
+                if (now < _reloadEndTime) return;
+                _ammoLeft = Mathf.Max(1, magazineSize);
+                _isReloading = false;
+                Debug.Log($"[{gameObject.name}] 재장전 완료 — 탄창 {_ammoLeft}/{magazineSize}");
+            }
+
             if (now < _nextFireTime) return;
 
+            // 탄창 비었으면 재장전 시작.
+            if (_ammoLeft <= 0)
+            {
+                _isReloading = true;
+                _reloadEndTime = now + Mathf.Max(0f, reloadDuration);
+                Debug.Log($"[{gameObject.name}] 재장전 시작 ({reloadDuration:0.0}s)");
+                return;
+            }
+
             _nextFireTime = now + fireInterval;
+            _ammoLeft--;
             FireProjectile();
         }
 
@@ -79,8 +130,8 @@ namespace Proto.FpsRail
                 ? muzzle.position
                 : transform.position + Vector3.up * 0.8f;
 
-            // 발사 시점의 플레이어(카메라) 위치를 기준으로 직선 방향 결정.
-            Vector3 targetPos = playerSlot.transform.position;
+            // 마지막 가시 위치를 향해 발사. 캐시가 없을 때만 현재 위치(폴백) 사용.
+            Vector3 targetPos = _hasLastSeen ? _lastSeenPos : playerSlot.transform.position;
             Vector3 dir = (targetPos - origin);
             if (dir.sqrMagnitude < 0.0001f) dir = transform.forward;
 
