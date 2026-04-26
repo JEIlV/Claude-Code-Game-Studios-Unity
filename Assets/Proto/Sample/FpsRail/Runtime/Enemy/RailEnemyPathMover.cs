@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace Proto.FpsRail
 {
     /// <summary>
     /// 적이 인스펙터에 지정된 웨이포인트(Transform 리스트) 를 따라 이동.
     /// 씬에 빈 GameObject 를 만들어 waypoints 슬롯에 드래그하면 경로가 됩니다.
-    /// 좌우 핑퐁용 RailEnemyMover 와 동시에 부착하지 마세요.
+    /// Once 모드 + moverToEnableOnComplete 를 함께 쓰면 경로 도착 후 RailEnemyMover 가 자동 활성화됩니다.
     /// </summary>
     public class RailEnemyPathMover : MonoBehaviour
     {
@@ -37,9 +38,34 @@ namespace Proto.FpsRail
         [Tooltip("회전 속도 — faceMoveDirection 활성 시 사용.")]
         [SerializeField] private float turnSpeed = 10f;
 
+        [Header("Completion (Once 모드 전용)")]
+        [Tooltip("경로 완료 시 자동으로 활성화할 RailEnemyMover. 비워두면 자동 활성화 없이 이벤트만 발화.")]
+        [SerializeField] private RailEnemyMover moverToEnableOnComplete;
+
+        [Tooltip("Awake 시 위 mover 를 강제로 비활성화 — 두 mover 가 동시에 동작해 위치가 충돌하는 사고 방지.")]
+        [SerializeField] private bool disableLinkedMoverOnAwake = true;
+
+        [Tooltip("경로 완료 시 추가로 발화할 이벤트 (애니메이션·사운드·HUD 갱신 등 후속 처리).")]
+        public UnityEvent OnPathCompleted;
+
         private int _index;
         private int _direction = 1; // PingPong 용 진행 방향
         private bool _stopped;
+        private bool _completed;
+
+        private void Awake()
+        {
+            if (disableLinkedMoverOnAwake && moverToEnableOnComplete != null)
+            {
+                // 시퀀스 시작 — 핑퐁 mover 는 PathMover 가 끝낼 때까지 멈춰 있어야 함.
+                moverToEnableOnComplete.enabled = false;
+            }
+
+            if (moverToEnableOnComplete != null && loopMode != PathLoopMode.Once)
+            {
+                Debug.LogWarning($"[{name}] RailEnemyPathMover: moverToEnableOnComplete 가 연결됐지만 loopMode 가 Once 가 아닙니다 — 경로가 끝나지 않으니 활성화 이벤트도 발화되지 않습니다.");
+            }
+        }
 
         private void Update()
         {
@@ -112,9 +138,27 @@ namespace Proto.FpsRail
                     else
                     {
                         _stopped = true;
+                        FireCompletion();
                     }
                     break;
             }
+        }
+
+        private void FireCompletion()
+        {
+            if (_completed) return;
+            _completed = true;
+
+            if (moverToEnableOnComplete != null)
+            {
+                // 활성화 직후 mover.OnEnable() 이 _origin 을 현재 위치(=경로 도착 지점) 로 다시 잡아준다.
+                moverToEnableOnComplete.enabled = true;
+            }
+
+            OnPathCompleted?.Invoke();
+
+            // 이후 Update 는 의미 없음 — 컴포넌트 자체 비활성화로 cost 0.
+            enabled = false;
         }
 
         private void OnDrawGizmosSelected()
