@@ -106,13 +106,35 @@ namespace Proto.FpsRail
             if (_switching && _toSlot != null)
             {
                 _switchT += dt / Mathf.Max(0.0001f, switchDuration);
-                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_switchT));
+                float raw = Mathf.Clamp01(_switchT);
+                float t = Mathf.SmoothStep(0f, 1f, raw);
 
                 Vector3 fromPos = _fromSlot != null ? _fromSlot.CameraPosition : transform.position;
                 Quaternion fromRot = _fromSlot != null ? _fromSlot.CameraRotation : transform.rotation;
+                Vector3 toPos = _toSlot.CameraPosition;
+                Quaternion toRot = _toSlot.CameraRotation;
 
-                transform.position = Vector3.Lerp(fromPos, _toSlot.CameraPosition, t) + Vector3.down * _dip;
-                transform.rotation = Quaternion.Slerp(fromRot, _toSlot.CameraRotation, t);
+                // 이동 방향(수평)을 보는 회전 — 전반부에 이쪽으로 돌렸다가 후반부에 toRot 으로 복귀.
+                Vector3 travelDir = toPos - fromPos;
+                travelDir.y = 0f;
+                Quaternion travelRot = travelDir.sqrMagnitude > 0.0001f
+                    ? Quaternion.LookRotation(travelDir.normalized, Vector3.up)
+                    : fromRot;
+
+                Quaternion rot;
+                if (raw < 0.5f)
+                {
+                    float u = Mathf.SmoothStep(0f, 1f, raw / 0.5f);
+                    rot = Quaternion.Slerp(fromRot, travelRot, u);
+                }
+                else
+                {
+                    float u = Mathf.SmoothStep(0f, 1f, (raw - 0.5f) / 0.5f);
+                    rot = Quaternion.Slerp(travelRot, toRot, u);
+                }
+
+                transform.position = Vector3.Lerp(fromPos, toPos, t) + Vector3.down * _dip;
+                transform.rotation = rot;
 
                 if (_switchT >= 1f)
                 {

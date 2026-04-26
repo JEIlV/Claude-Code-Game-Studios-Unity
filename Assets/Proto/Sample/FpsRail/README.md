@@ -29,7 +29,7 @@ Runtime/Player/
   CoverSlot.cs              — 슬롯 정의 (위치/회전/이웃)
   CoverSlotController.cs    — 카메라를 currentSlot 에 고정 + Hidden 시 dip
   FpsAimCursor.cs           — 화면 좌표 커서 + 사격 위치 제공 (ScreenPosition)
-  FpsPlayerController.cs    — Space HOLD → SetHidden 라우팅
+  FpsPlayerController.cs    — Space TOGGLE → SetHidden 라우팅
 ```
 
 ## 다음 단계 (Phase 1)
