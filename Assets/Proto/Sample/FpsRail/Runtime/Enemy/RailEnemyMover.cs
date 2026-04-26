@@ -90,7 +90,9 @@ namespace Proto.FpsRail
                     _ppWorldAxis = transform.parent != null
                         ? transform.parent.TransformDirection(localDir)
                         : localDir;
-                    _ppPhase = 0f;
+                    // 현재 위치에서 시작해 좌우 대칭으로 흔들리도록 위상을 moveDistance 로 오프셋.
+                    // (Mathf.PingPong(d, 2d) = d → pp = 0 → position = origin)
+                    _ppPhase = moveDistance;
                     break;
 
                 case MoveMode.Path:
